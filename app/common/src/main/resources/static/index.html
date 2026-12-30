@@ -1,0 +1,2059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API Gateway Portal & Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    code, pre { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      
+      <!-- Logo & Brand -->
+      <div class="flex items-center gap-6">
+        <a href="/" class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/20 text-white font-black text-sm">
+            GW
+          </div>
+          <div>
+            <div class="font-bold text-base tracking-tight leading-tight flex items-center gap-2">
+              Gateway Portal
+              <span class="text-[10px] uppercase font-semibold tracking-wider px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">v1.0</span>
+            </div>
+          </div>
+        </a>
+
+        <!-- Navigation Tabs -->
+        <nav class="hidden md:flex items-center gap-1 pl-4 border-l border-slate-800" id="mainNav">
+          <button id="navCatalog" onclick="switchView('catalog')" class="px-3.5 py-1.5 rounded-md text-sm font-medium transition bg-slate-800 text-white shadow-sm flex items-center gap-2">
+            <svg class="w-4 h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+            </svg>
+            My Services
+          </button>
+          <button id="navAdmin" onclick="switchView('admin')" class="px-3.5 py-1.5 rounded-md text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition flex items-center gap-2 opacity-40 pointer-events-none">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+            </svg>
+            Admin Console
+            <span class="text-[10px] bg-emerald-500/20 text-emerald-300 font-semibold px-1.5 py-0.5 rounded border border-emerald-500/30">Admin Only</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- User Information & Actions -->
+      <div class="flex items-center gap-3">
+        <!-- Swagger UI Link for Admins -->
+        <a id="swaggerLink" href="/swagger-ui.html" target="_blank" class="hidden text-xs text-slate-400 hover:text-indigo-400 px-2.5 py-1 rounded bg-slate-800/60 border border-slate-700/60 transition">
+          Swagger UI
+        </a>
+
+        <!-- Live Clock Widget -->
+        <div class="hidden sm:flex items-center gap-2 h-9 px-3 rounded-lg bg-slate-800/80 border border-slate-700/80 text-xs font-mono text-slate-300 shadow-sm" title="System / Local Time">
+          <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span id="headerClockTime" class="font-medium text-slate-200">--:--:--</span>
+          <span id="headerClockDate" class="text-[10px] text-slate-500 pl-1 border-l border-slate-700">---</span>
+        </div>
+
+        <!-- User Account Dropdown -->
+        <div class="relative" id="userMenuContainer">
+          <button id="userMenuButton" onclick="toggleUserDropdown(event)" class="h-9 px-3 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 flex items-center gap-2 transition cursor-pointer text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 shadow-sm">
+            <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-indigo-600 to-cyan-500 text-white flex items-center justify-center text-xs font-bold" id="userAvatar">U</div>
+            <span class="font-semibold text-slate-200 tracking-tight" id="userNameLabel">Loading...</span>
+            <span id="userPrimaryBadge" class="hidden text-[10px] font-semibold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ADMIN</span>
+            <svg id="userMenuChevron" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <!-- Dropdown Menu -->
+          <div id="userDropdownMenu" class="hidden absolute right-0 mt-2 w-80 rounded-xl bg-slate-900 border border-slate-800 shadow-2xl p-4 text-xs z-50 space-y-3 backdrop-blur-md">
+            
+            <!-- User Profile Header -->
+            <div class="flex items-start gap-3 pb-3 border-b border-slate-800">
+              <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center text-white text-base font-bold shadow-md flex-shrink-0" id="dropdownAvatar">
+                U
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-white text-sm truncate" id="dropdownDisplayName">Loading...</div>
+                <div class="text-[11px] text-slate-400 font-mono truncate" id="dropdownUsername">@username</div>
+                <div class="text-[11px] text-indigo-300 truncate mt-0.5" id="dropdownEmail">email@example.com</div>
+              </div>
+            </div>
+
+            <!-- Assigned Roles Section -->
+            <div>
+              <div class="flex items-center justify-between text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                <span>Assigned Realm Roles</span>
+                <span id="dropdownRoleCount" class="text-indigo-400 font-mono bg-slate-800 px-1.5 py-0.5 rounded text-[10px]">0</span>
+              </div>
+              <div id="dropdownRolesList" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
+                <!-- Roles tags rendered here -->
+              </div>
+            </div>
+
+            <!-- Sign Out Button -->
+            <div class="pt-2 border-t border-slate-800">
+              <form action="/logout" method="POST" class="w-full m-0 p-0">
+                <button type="submit" class="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-slate-800/80 hover:bg-rose-500/10 text-slate-300 hover:text-rose-400 border border-slate-700/80 hover:border-rose-500/30 transition font-medium cursor-pointer">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                  </svg>
+                  Sign Out
+                </button>
+              </form>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+
+    <!-- STATUS BANNER -->
+    <div id="statusBanner" class="mb-8 p-4 rounded-xl bg-gradient-to-r from-slate-900 via-indigo-950/30 to-slate-900 border border-slate-800 flex items-start gap-3.5 text-xs text-slate-300 shadow-sm">
+      <div class="p-2 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 mt-0.5 flex-shrink-0">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+      </div>
+      <div class="flex-1">
+        <span class="font-semibold text-slate-100">Role-Based Microservice Access:</span>
+        <span>Services below are dynamically synchronized and authorized against your authenticated Keycloak realm session.</span>
+      </div>
+    </div>
+
+    <!-- VIEW 1: MY SERVICES CATALOG (Launchpad for users) -->
+    <section id="catalogView" class="space-y-6">
+      
+      <!-- Section Header & Filter -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+        <div>
+          <h1 class="text-xl font-bold text-white tracking-tight">Available Applications & Services</h1>
+          <p class="text-xs text-slate-400 mt-1">Services you are authorized to access via Keycloak Single Sign-On.</p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="relative w-full sm:w-64">
+            <input type="text" id="searchCatalog" oninput="filterCatalog()" placeholder="Search services..." class="w-full bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            <svg class="w-4 h-4 text-slate-500 absolute left-2.5 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+          </div>
+          <span class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-400" id="routeCountBadge">0 Available</span>
+        </div>
+      </div>
+
+      <!-- Accessible Service Grid -->
+      <div id="serviceCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Empty State if no routes allowed -->
+      <div id="emptyCatalogState" class="hidden text-center py-16 px-4 rounded-xl border border-dashed border-slate-800 bg-slate-900/30">
+        <div class="w-12 h-12 rounded-full bg-slate-800 text-slate-500 flex items-center justify-center mx-auto mb-3">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+        </div>
+        <h3 class="text-sm font-semibold text-slate-300">No Authorized Services Available</h3>
+        <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Your account does not possess roles granting access to any registered routes. Contact your administrator for assistance.</p>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ADMIN CONSOLE (Restricted to ROLE_ADMIN) -->
+    <section id="adminView" class="hidden space-y-6">
+      
+      <!-- Sub-tabs for Admin -->
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+          <button onclick="switchAdminTab('routes')" id="tabBtnRoutes" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition shadow-sm">
+            Route Definitions
+          </button>
+          <button onclick="switchAdminTab('security')" id="tabBtnSecurity" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition">
+            Security & Role Matrix
+          </button>
+          <button onclick="switchAdminTab('yaml')" id="tabBtnYaml" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition">
+            Import / Export YAML
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="openNewRouteModal()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-lg shadow transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            Add New Route
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin Tab 1: Route Definitions Table -->
+      <div id="adminTabRoutes" class="space-y-4">
+        <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60 shadow-sm">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-800/80 text-slate-400 font-medium uppercase text-[10px] tracking-wider border-b border-slate-800">
+              <tr>
+                <th class="px-4 py-3">Route ID & Title</th>
+                <th class="px-4 py-3">Path Predicate</th>
+                <th class="px-4 py-3">Target URI</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminRoutesTableBody" class="divide-y divide-slate-800 text-slate-300">
+              <!-- Dynamically rendered -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Admin Tab 2: Security & Role Matrix -->
+      <div id="adminTabSecurity" class="hidden space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Role-to-Path Rules -->
+          <div class="p-5 rounded-xl border border-slate-800 bg-slate-900/60 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Role-to-Path Access Rules</h3>
+                <p class="text-xs text-slate-400">Controls which Keycloak realm roles grant entry to path patterns.</p>
+              </div>
+              <button onclick="openAddRoleModal()" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg shadow transition flex items-center gap-1 flex-shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                Add Role
+              </button>
+            </div>
+            <div id="roleMatrixContent" class="space-y-3 font-mono text-xs"></div>
+          </div>
+
+          <!-- Public Path Whitelist -->
+          <div class="p-5 rounded-xl border border-slate-800 bg-slate-900/60 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Public Path Whitelist</h3>
+                <p class="text-xs text-slate-400">Endpoints permitted without requiring any authentication.</p>
+              </div>
+              <button onclick="openAddPublicPathModal()" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg shadow transition flex items-center gap-1 flex-shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                Add Public Path
+              </button>
+            </div>
+            <div id="publicPathsContent" class="space-y-2 font-mono text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin Tab 3: YAML Config View -->
+      <div id="adminTabYaml" class="hidden space-y-4">
+        <div class="p-5 rounded-xl border border-slate-800 bg-slate-900/60 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-semibold text-white">Live Gateway Configuration Export</h3>
+              <p class="text-xs text-slate-400">Fetched directly via <code>/api/v1/config/export?format=yaml</code></p>
+            </div>
+            <button onclick="copyYamlToClipboard()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition">
+              Copy YAML
+            </button>
+          </div>
+          <pre id="yamlViewer" class="p-4 rounded-lg bg-slate-950 text-indigo-300 border border-slate-800 text-xs overflow-x-auto max-h-96 leading-relaxed font-mono"></pre>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- MODAL: ADD / EDIT ROUTE (Dual Mode: Form & Raw YAML) -->
+  <div id="newRouteModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-2xl w-full p-6 shadow-2xl space-y-4">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="space-y-0.5">
+          <h3 id="modalHeaderTitle" class="text-sm font-bold text-white">Register New Gateway Route</h3>
+          <p id="modalHeaderSubtitle" class="text-xs text-slate-400">Configure route predicates, downstream target, and filters.</p>
+        </div>
+        
+        <div class="flex items-center gap-3">
+          <!-- Editor Mode Switcher -->
+          <div class="flex items-center bg-slate-950 p-1 rounded-lg border border-slate-800 text-xs">
+            <button type="button" id="tabModeForm" onclick="switchRouteEditorMode('form')" class="px-3 py-1 font-semibold rounded-md bg-indigo-600 text-white shadow-sm transition">
+              Form Editor
+            </button>
+            <button type="button" id="tabModeYaml" onclick="switchRouteEditorMode('yaml')" class="px-3 py-1 font-semibold rounded-md text-slate-400 hover:text-slate-200 transition">
+              Raw YAML
+            </button>
+          </div>
+
+          <button type="button" onclick="closeNewRouteModal()" class="text-slate-400 hover:text-slate-200 p-1 rounded-lg hover:bg-slate-800 transition">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Route Editor Form -->
+      <form id="newRouteForm" onsubmit="handleSaveRouteModal(event)" class="space-y-4 text-xs">
+        
+        <!-- VIEW 1: Form Editor -->
+        <div id="routeFormView" class="space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="font-medium text-slate-300">Route ID</label>
+              <span id="modalRouteIdNotice" class="hidden text-[10px] text-amber-400 font-mono">Immutable in edit mode</span>
+            </div>
+            <input type="text" id="modalRouteId" required placeholder="e.g. ticketing" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed">
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-medium text-slate-300 mb-1">Display Title</label>
+              <input type="text" id="modalTitle" required placeholder="e.g. Ticketing Service" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            </div>
+            <div>
+              <label class="block font-medium text-slate-300 mb-1">Category</label>
+              <input type="text" id="modalCategory" required placeholder="e.g. Core, Ops, Support" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div class="col-span-2">
+              <label class="block font-medium text-slate-300 mb-1">Target Downstream URI</label>
+              <input type="text" id="modalUri" required placeholder="http://ticketing-app:8080 or lb://service" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 font-mono focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            </div>
+            <div>
+              <label class="block font-medium text-slate-300 mb-1">Order (Priority)</label>
+              <input type="number" id="modalOrder" value="0" placeholder="0" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 font-mono focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-medium text-slate-300 mb-1">Path Predicate</label>
+            <input type="text" id="modalPath" required placeholder="/ticketing/**" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 font-mono focus:outline-none focus:ring-1 focus:ring-indigo-500">
+          </div>
+
+          <div>
+            <label class="block font-medium text-slate-300 mb-1">Description</label>
+            <input type="text" id="modalDescription" required placeholder="Brief description of the service functionality" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+          </div>
+
+          <div class="flex items-center justify-between pt-1 pb-1 border-b border-slate-800">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="modalEnabled" checked class="rounded bg-slate-950 border-slate-800 text-indigo-600 focus:ring-0">
+              <label for="modalEnabled" class="text-slate-300 cursor-pointer font-medium">Route Active / Enabled</label>
+            </div>
+            <div class="text-[10px] text-slate-500 font-mono">
+              Status determines runtime routing
+            </div>
+          </div>
+
+          <!-- ROUTE FILTERS SECTION (BOX STRUCTURED EDIT) -->
+          <div class="space-y-2 pt-1">
+            <div class="flex items-center justify-between">
+              <div>
+                <label class="block font-medium text-slate-300">Gateway Filters</label>
+                <p class="text-[11px] text-slate-500">Configure filters applied to downstream requests and responses.</p>
+              </div>
+              <button type="button" onclick="addModalFilter()" class="px-2.5 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 text-xs font-semibold border border-indigo-500/30 transition flex items-center gap-1 shadow-sm">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Add Filter
+              </button>
+            </div>
+
+            <!-- Quick Filter Presets -->
+            <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
+              <span class="text-slate-500 text-[10px] uppercase font-mono">Presets:</span>
+              <button type="button" onclick="addPresetFilter('TokenRelay')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-mono text-[10px] transition" title="Forward Bearer JWT downstream">
+                + TokenRelay
+              </button>
+              <button type="button" onclick="addPresetFilter('StripPrefix', 'parts=1')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-mono text-[10px] transition" title="Strip URI prefix parts">
+                + StripPrefix
+              </button>
+              <button type="button" onclick="addPresetFilter('AddRequestHeader', 'name=X-Request-Source, value=Gateway')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-mono text-[10px] transition" title="Inject custom request header">
+                + AddRequestHeader
+              </button>
+              <button type="button" onclick="addPresetFilter('RewritePath', 'regexp=/old/(?<segment>.*), replacement=/${segment}')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-mono text-[10px] transition" title="Rewrite path pattern">
+                + RewritePath
+              </button>
+            </div>
+
+            <!-- Filter Rows List -->
+            <div id="modalFiltersList" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+            
+            <div id="emptyFiltersNotice" class="hidden text-center py-4 px-3 rounded-lg border border-dashed border-slate-800 bg-slate-950/40 text-slate-500 text-xs">
+              No filters currently configured. Click <span class="text-indigo-400 font-medium">Add Filter</span> or a preset above.
+            </div>
+          </div>
+
+          <datalist id="commonFilterNames">
+            <option value="TokenRelay">
+            <option value="StripPrefix">
+            <option value="AddRequestHeader">
+            <option value="AddResponseHeader">
+            <option value="RewritePath">
+            <option value="PrefixPath">
+            <option value="SetPath">
+            <option value="RedirectTo">
+            <option value="CircuitBreaker">
+            <option value="RequestRateLimiter">
+            <option value="Retry">
+            <option value="SecureHeaders">
+          </datalist>
+        </div>
+
+        <!-- VIEW 2: Raw YAML Editor -->
+        <div id="routeYamlView" class="hidden space-y-3">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-400">Specific YAML block for this route:</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="formatModalYaml()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-[11px] border border-slate-700 transition">
+                Format
+              </button>
+              <button type="button" onclick="copyModalYaml()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-[11px] border border-slate-700 transition">
+                Copy
+              </button>
+            </div>
+          </div>
+
+          <!-- Textarea YAML Editor -->
+          <textarea id="modalYamlTextarea" spellcheck="false" rows="12" oninput="handleYamlInput()" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-indigo-200 font-mono focus:outline-none focus:ring-1 focus:ring-indigo-500 leading-relaxed"></textarea>
+
+          <!-- YAML Verifier Status Box -->
+          <div id="yamlVerifierStatusBox" class="p-3 rounded-lg border text-xs flex items-start justify-between gap-3 bg-slate-950/80 border-slate-800 transition-colors">
+            <div class="flex items-start gap-2.5">
+              <div id="yamlVerifierIcon" class="mt-0.5 flex-shrink-0 text-slate-400">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <div>
+                <div id="yamlVerifierTitle" class="font-semibold text-slate-300">YAML Verifier</div>
+                <div id="yamlVerifierDetails" class="text-slate-400 mt-0.5 font-mono text-[11px]">Click 'Verify YAML' to validate route syntax and required fields.</div>
+              </div>
+            </div>
+            <button type="button" id="btnVerifyYaml" onclick="runYamlVerification()" class="flex-shrink-0 px-2.5 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 text-xs font-semibold border border-indigo-500/30 transition flex items-center gap-1.5 shadow-sm">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Verify YAML
+            </button>
+          </div>
+        </div>
+
+        <!-- Modal Footer Actions -->
+        <div class="flex items-center justify-between pt-4 border-t border-slate-800">
+          <div class="text-[11px] text-slate-500">
+            <span id="modalModeTip">Form mode active. Switch tabs to edit raw YAML.</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeNewRouteModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium transition">
+              Cancel
+            </button>
+            <button type="submit" id="modalSaveButton" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium shadow transition flex items-center gap-1.5">
+              <span>Save Route</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT ROLE RULE -->
+  <div id="addRoleModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 id="roleModalTitle" class="text-sm font-bold text-white">Add Role-to-Path Rule</h3>
+        <button type="button" onclick="closeAddRoleModal()" class="text-slate-400 hover:text-slate-200 p-1 rounded-lg hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="addRoleForm" onsubmit="handleSaveRoleModal(event)" class="space-y-4 text-xs">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Keycloak Realm Role Name</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-500 font-mono text-xs">ROLE_</span>
+            <input type="text" id="roleModalRoleInput" required placeholder="USER or DEVOPS" class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-16 pr-3 py-2 text-slate-200 uppercase font-mono placeholder-slate-600 focus:outline-none focus:border-indigo-500">
+          </div>
+          <p class="text-[10px] text-slate-500 mt-1">Must match the realm role in Keycloak (e.g. ROLE_USER, ROLE_TICKETING_USER).</p>
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Initial Path Pattern(s)</label>
+          <input type="text" id="roleModalPathInput" required placeholder="/ticketing/**, /api/v1/user/**" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 font-mono placeholder-slate-600 focus:outline-none focus:border-indigo-500">
+          <p class="text-[10px] text-slate-500 mt-1">Comma-separated Ant path patterns granted to this role.</p>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+          <button type="button" onclick="closeAddRoleModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium transition">
+            Cancel
+          </button>
+          <button type="submit" id="roleModalSaveBtn" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium shadow transition">
+            Save Role Rule
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD PUBLIC PATH -->
+  <div id="addPublicPathModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-sm font-bold text-white">Add Public Path Pattern</h3>
+        <button type="button" onclick="closeAddPublicPathModal()" class="text-slate-400 hover:text-slate-200 p-1 rounded-lg hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="addPublicPathForm" onsubmit="handleSavePublicPathModal(event)" class="space-y-4 text-xs">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Public Whitelist Path Pattern</label>
+          <input type="text" id="publicPathModalInput" required placeholder="/public/** or /docs/**" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 font-mono placeholder-slate-600 focus:outline-none focus:border-indigo-500">
+          <p class="text-[10px] text-slate-500 mt-1">Requests matching this Ant pattern bypass Keycloak authentication completely.</p>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+          <button type="button" onclick="closeAddPublicPathModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium transition">
+            Cancel
+          </button>
+          <button type="submit" id="publicPathModalSaveBtn" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium shadow transition">
+            Add to Whitelist
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FLOATING CONTEXT MENU FOR ROUTES -->
+  <div id="routeActionMenu" class="hidden fixed z-50 w-44 rounded-xl bg-slate-900 border border-slate-800 shadow-2xl py-1 text-xs divide-y divide-slate-800 text-slate-200">
+    <div class="py-1">
+      <button type="button" onclick="handleMenuAction('edit')" class="w-full text-left px-3 py-1.5 hover:bg-indigo-600/20 hover:text-indigo-300 flex items-center gap-2 transition">
+        <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+        </svg>
+        Edit Route
+      </button>
+      <button type="button" onclick="handleMenuAction('copy-yaml')" class="w-full text-left px-3 py-1.5 hover:bg-indigo-600/20 hover:text-indigo-300 flex items-center gap-2 transition">
+        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+        Copy Route YAML
+      </button>
+    </div>
+    <div class="py-1">
+      <button type="button" onclick="handleMenuAction('toggle')" id="menuToggleStatusBtn" class="w-full text-left px-3 py-1.5 hover:bg-slate-800 flex items-center gap-2 transition">
+        <svg class="w-3.5 h-3.5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+        <span id="menuToggleStatusText">Disable Route</span>
+      </button>
+      <button type="button" onclick="handleMenuAction('delete')" class="w-full text-left px-3 py-1.5 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 flex items-center gap-2 transition">
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        </svg>
+        Delete Route
+      </button>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform transition-all duration-300 translate-y-20 opacity-0 pointer-events-none">
+    <div class="px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 shadow-2xl flex items-center gap-2.5 text-xs text-slate-100">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span id="toastMessage">Action completed</span>
+    </div>
+  </div>
+
+  <!-- CLIENT-SIDE APPLICATION SCRIPT -->
+  <script>
+    const appState = {
+      user: { username: '', roles: [], isAdmin: false },
+      routes: [],
+      adminRoutes: [],
+      security: { publicPaths: [], rolePathAccess: {} },
+      currentView: 'catalog',
+      currentAdminTab: 'routes'
+    };
+
+    // Initialize Application
+    async function init() {
+      try {
+        const userRes = await fetch('/api/v1/portal/me', { headers: { 'Accept': 'application/json' } });
+        if (userRes.ok) {
+          const user = await userRes.json();
+          if (user && user.username && user.username !== 'anonymous') {
+            appState.user = user;
+            updateUserDisplay();
+            await loadLiveRoutes();
+            if (user.isAdmin) {
+              document.getElementById('swaggerLink').classList.remove('hidden');
+              await loadLiveAdminData();
+            }
+            renderCatalog();
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Failed to load user profile:', e);
+      }
+
+      // If unauthenticated, show prompt
+      document.getElementById('userNameLabel').textContent = 'Sign In';
+      const userMenuBtn = document.getElementById('userMenuButton');
+      if (userMenuBtn) {
+        userMenuBtn.onclick = () => window.location.href = '/oauth2/authorization/keycloak';
+      }
+      const chevron = document.getElementById('userMenuChevron');
+      if (chevron) chevron.classList.add('hidden');
+      document.getElementById('emptyCatalogState').classList.remove('hidden');
+      document.getElementById('emptyCatalogState').innerHTML = `
+        <div class="w-12 h-12 rounded-full bg-slate-800 text-indigo-400 flex items-center justify-center mx-auto mb-3">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+        </div>
+        <h3 class="text-sm font-semibold text-slate-300">Authentication Required</h3>
+        <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto mb-4">Please log in through Keycloak Single Sign-On to access your authorized services.</p>
+        <a href="/oauth2/authorization/keycloak" class="inline-flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow transition">
+          Log In via Keycloak &rarr;
+        </a>
+      `;
+    }
+
+    // Load Live Routes from Gateway API
+    async function loadLiveRoutes() {
+      try {
+        const res = await fetch('/api/v1/portal/routes', {
+          headers: { 'Accept': 'application/json' }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          appState.routes = Array.isArray(data) ? data : [];
+        } else {
+          console.error('Portal routes response not ok:', res.status, res.statusText);
+        }
+      } catch (e) {
+        console.error('Error fetching portal routes:', e);
+      } finally {
+        renderCatalog();
+      }
+    }
+
+    // Load Admin Data (CRUD routes & security)
+    async function loadLiveAdminData() {
+      try {
+        const [routesRes, secRes, yamlRes] = await Promise.all([
+          fetch('/api/v1/config/routes'),
+          fetch('/api/v1/config/security'),
+          fetch('/api/v1/config/export?format=yaml')
+        ]);
+        if (routesRes.ok) appState.adminRoutes = await routesRes.json();
+        if (secRes.ok) appState.security = await secRes.json();
+        if (yamlRes.ok) {
+          const yamlText = await yamlRes.text();
+          document.getElementById('yamlViewer').textContent = yamlText;
+        }
+        if (appState.currentView === 'admin') renderAdmin();
+      } catch (e) {
+        console.error('Error fetching admin data:', e);
+      }
+    }
+
+    function updateUserDisplay() {
+      const u = appState.user;
+      const display = u.displayName || u.username || 'User';
+
+      // Header button
+      document.getElementById('userNameLabel').textContent = display;
+      document.getElementById('userAvatar').textContent = display.charAt(0).toUpperCase();
+
+      const primaryBadge = document.getElementById('userPrimaryBadge');
+      if (primaryBadge) {
+        if (u.isAdmin) {
+          primaryBadge.classList.remove('hidden');
+          primaryBadge.className = 'text-[10px] font-semibold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+          primaryBadge.textContent = 'ADMIN';
+        } else if (u.roles && u.roles.length > 0) {
+          primaryBadge.classList.remove('hidden');
+          primaryBadge.className = 'text-[10px] font-semibold px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30';
+          primaryBadge.textContent = u.roles[0].toUpperCase();
+        } else {
+          primaryBadge.classList.add('hidden');
+        }
+      }
+
+      // Dropdown details
+      const dropAvatar = document.getElementById('dropdownAvatar');
+      if (dropAvatar) dropAvatar.textContent = display.charAt(0).toUpperCase();
+
+      const dropName = document.getElementById('dropdownDisplayName');
+      if (dropName) dropName.textContent = display;
+
+      const dropUser = document.getElementById('dropdownUsername');
+      if (dropUser) dropUser.textContent = u.username ? `@${u.username}` : '';
+
+      const dropEmail = document.getElementById('dropdownEmail');
+      if (dropEmail) {
+        if (u.email) {
+          dropEmail.textContent = u.email;
+          dropEmail.classList.remove('hidden');
+        } else {
+          dropEmail.classList.add('hidden');
+        }
+      }
+
+      const rolesList = document.getElementById('dropdownRolesList');
+      const roleCount = document.getElementById('dropdownRoleCount');
+      if (rolesList && roleCount) {
+        const roles = u.roles || [];
+        roleCount.textContent = roles.length;
+        if (roles.length === 0) {
+          rolesList.innerHTML = '<span class="text-slate-500 italic">No realm roles assigned</span>';
+        } else {
+          rolesList.innerHTML = roles.map(r => `
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono ${
+              r.toLowerCase() === 'admin'
+                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold'
+                : 'bg-slate-800 text-slate-300 border border-slate-700'
+            }">
+              ${escapeHtml(r)}
+            </span>
+          `).join('');
+        }
+      }
+
+      const navAdmin = document.getElementById('navAdmin');
+      if (u.isAdmin) {
+        navAdmin.classList.remove('opacity-40', 'pointer-events-none');
+      } else {
+        navAdmin.classList.add('opacity-40', 'pointer-events-none');
+        if (appState.currentView === 'admin') switchView('catalog');
+      }
+    }
+
+    function toggleUserDropdown(event) {
+      if (event) event.stopPropagation();
+      const menu = document.getElementById('userDropdownMenu');
+      const chevron = document.getElementById('userMenuChevron');
+      if (!menu) return;
+      const isHidden = menu.classList.contains('hidden');
+      if (isHidden) {
+        menu.classList.remove('hidden');
+        if (chevron) chevron.classList.add('rotate-180');
+      } else {
+        menu.classList.add('hidden');
+        if (chevron) chevron.classList.remove('rotate-180');
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const container = document.getElementById('userMenuContainer');
+      const menu = document.getElementById('userDropdownMenu');
+      const chevron = document.getElementById('userMenuChevron');
+      if (container && menu && !container.contains(e.target)) {
+        menu.classList.add('hidden');
+        if (chevron) chevron.classList.remove('rotate-180');
+      }
+
+      const routeMenu = document.getElementById('routeActionMenu');
+      if (routeMenu && !routeMenu.contains(e.target)) {
+        closeRouteActionMenu();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const menu = document.getElementById('userDropdownMenu');
+        const chevron = document.getElementById('userMenuChevron');
+        if (menu) menu.classList.add('hidden');
+        if (chevron) chevron.classList.remove('rotate-180');
+        closeRouteActionMenu();
+      }
+    });
+
+    // Render Launchpad Catalog
+    function renderCatalog() {
+      const grid = document.getElementById('serviceCardsGrid');
+      const emptyState = document.getElementById('emptyCatalogState');
+      const countBadge = document.getElementById('routeCountBadge');
+      if (!grid || !emptyState || !countBadge) return;
+
+      const searchInput = document.getElementById('searchCatalog');
+      const query = (searchInput ? searchInput.value : '').toLowerCase().trim();
+
+      const routes = Array.isArray(appState.routes) ? appState.routes : [];
+      const filtered = routes.filter(r => {
+        if (!r) return false;
+        const title = (r.title || r.id || '').toLowerCase();
+        const desc = (r.description || '').toLowerCase();
+        if (query && !title.includes(query) && !desc.includes(query)) return false;
+        return true;
+      });
+
+      countBadge.textContent = `${filtered.length} Available`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      grid.innerHTML = filtered.map(r => {
+        const displayTitle = r.title || r.id || 'Service';
+        const displayDesc = r.description || `Gateway service route for ${r.id || 'service'}`;
+        const displayCategory = r.category || 'Applications';
+        const displayPath = r.pathPattern || '';
+        const launchUrl = r.launchUrl || (displayPath ? displayPath.replace(/\/\*\*|\/\*/g, '/') : '#');
+
+        return `
+        <div class="group relative rounded-xl border border-slate-800 bg-slate-900/60 hover:bg-slate-900 hover:border-slate-700/80 p-5 transition-all duration-200 flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <div class="w-10 h-10 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                ${getIconSvg(r.icon)}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span>
+                  Active
+                </span>
+                <span class="text-[10px] text-slate-500 font-mono">${escapeHtml(displayCategory)}</span>
+              </div>
+            </div>
+
+            <h3 class="text-sm font-bold text-white group-hover:text-indigo-300 transition-colors">${escapeHtml(displayTitle)}</h3>
+            <p class="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed">${escapeHtml(displayDesc)}</p>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs">
+            <div class="font-mono text-[11px] text-slate-500 flex items-center gap-1">
+              <span>Path:</span>
+              <span class="text-slate-300 bg-slate-800/80 px-1.5 py-0.5 rounded">${escapeHtml(displayPath)}</span>
+            </div>
+
+            <a href="${escapeHtml(launchUrl)}" target="_blank" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600/90 hover:bg-indigo-600 text-white font-medium shadow-sm transition hover:scale-105 active:scale-95">
+              Launch
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+              </svg>
+            </a>
+          </div>
+        </div>
+        `;
+      }).join('');
+    }
+
+    function filterCatalog() { renderCatalog(); }
+
+    // Admin Console Actions
+    function switchView(view) {
+      appState.currentView = view;
+      document.getElementById('catalogView').classList.toggle('hidden', view !== 'catalog');
+      document.getElementById('adminView').classList.toggle('hidden', view !== 'admin');
+      document.getElementById('navCatalog').className = view === 'catalog' 
+        ? "px-3.5 py-1.5 rounded-md text-sm font-medium transition bg-slate-800 text-white shadow-sm flex items-center gap-2"
+        : "px-3.5 py-1.5 rounded-md text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition flex items-center gap-2";
+      document.getElementById('navAdmin').className = view === 'admin'
+        ? "px-3.5 py-1.5 rounded-md text-sm font-medium transition bg-slate-800 text-white shadow-sm flex items-center gap-2"
+        : "px-3.5 py-1.5 rounded-md text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition flex items-center gap-2";
+      if (view === 'admin') renderAdmin();
+      if (view === 'catalog') renderCatalog();
+    }
+
+    let activeMenuRouteId = null;
+    let currentEditRouteId = null;
+    let currentModalMode = 'form'; // 'form' or 'yaml'
+
+    function renderAdmin() {
+      // Admin Routes Table
+      document.getElementById('adminRoutesTableBody').innerHTML = appState.adminRoutes.map(r => {
+        const displayTitle = (r.metadata && r.metadata.title) || r.title || r.id;
+        let pathPred = '';
+        if (r.predicates && r.predicates.length > 0) {
+          const p = r.predicates.find(item => item.name === 'Path');
+          if (p && p.args) {
+            pathPred = p.args.pattern || p.args._genkey_0 || '';
+          }
+        }
+        if (!pathPred) pathPred = r.pathPattern || (r.metadata && r.metadata.launchUrl) || '';
+        const targetUri = r.targetUri || r.uri || '';
+
+        return `
+        <tr class="hover:bg-slate-800/40 transition">
+          <td class="px-4 py-3">
+            <div class="inline-flex flex-col items-start">
+              <button type="button" onclick="openRouteActionMenu(event, '${escapeHtml(r.id)}')" class="group flex items-center gap-1.5 font-semibold text-slate-100 hover:text-indigo-400 focus:outline-none transition rounded py-0.5 text-left cursor-pointer" title="Click to manage route">
+                <span class="underline decoration-slate-700/80 group-hover:decoration-indigo-400 underline-offset-2">${escapeHtml(displayTitle)}</span>
+                <span class="p-0.5 rounded group-hover:bg-indigo-500/20 text-slate-500 group-hover:text-indigo-300 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                  </svg>
+                </span>
+              </button>
+              <span class="text-[10px] text-slate-500 font-mono mt-0.5">${escapeHtml(r.id)}</span>
+            </div>
+          </td>
+          <td class="px-4 py-3 font-mono text-indigo-300">${escapeHtml(pathPred)}</td>
+          <td class="px-4 py-3 font-mono text-slate-400">${escapeHtml(targetUri)}</td>
+          <td class="px-4 py-3">
+            <button onclick="toggleRouteStatus('${escapeHtml(r.id)}')" class="px-2 py-1 rounded text-[10px] font-semibold transition ${r.enabled !== false ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}">
+              ${r.enabled !== false ? 'Enabled' : 'Disabled'}
+            </button>
+          </td>
+          <td class="px-4 py-3 text-right">
+            <div class="flex items-center justify-end gap-1">
+              <button onclick="openEditRouteModal('${escapeHtml(r.id)}')" title="Edit Route" class="text-indigo-400 hover:text-indigo-300 p-1.5 rounded hover:bg-indigo-500/10 transition">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+              </button>
+              <button onclick="deleteRoute('${escapeHtml(r.id)}')" title="Delete Route" class="text-rose-400 hover:text-rose-300 p-1.5 rounded hover:bg-rose-500/10 transition">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        `;
+      }).join('');
+
+      // Security Tab: Role-to-Path Access Rules
+      const roleContainer = document.getElementById('roleMatrixContent');
+      const roleMap = appState.security.rolePathAccess || {};
+      const roleEntries = Object.entries(roleMap);
+
+      if (roleEntries.length === 0) {
+        roleContainer.innerHTML = `<div class="text-slate-500 italic text-xs py-4 text-center">No role access rules configured.</div>`;
+      } else {
+        roleContainer.innerHTML = roleEntries.map(([role, paths]) => {
+          const displayRole = role.toUpperCase().startsWith('ROLE_') ? role.toUpperCase() : `ROLE_${role.toUpperCase()}`;
+          const isDefaultAdmin = role.toLowerCase() === 'role_admin' || role.toLowerCase() === 'admin';
+          return `
+          <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-700/80 transition space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-indigo-400 font-mono tracking-wide">${escapeHtml(displayRole)}</span>
+                <span class="text-[10px] text-slate-500">(${paths.length} pattern${paths.length === 1 ? '' : 's'})</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="promptAddPathToRole('${escapeHtml(role)}')" class="px-2 py-0.5 rounded text-[11px] font-sans font-medium bg-slate-800 hover:bg-indigo-600 hover:text-white text-slate-300 border border-slate-700 transition flex items-center gap-1" title="Add path pattern to this role">
+                  <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                  <span>Add Path</span>
+                </button>
+                ${isDefaultAdmin ? '' : `
+                <button type="button" onclick="deleteRoleRule('${escapeHtml(role)}')" class="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition" title="Delete this role rule">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+                `}
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              ${paths.length === 0 ? '<span class="text-slate-600 text-[11px] italic">No paths mapped</span>' : paths.map(p => `
+                <span class="group inline-flex items-center gap-1.5 px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-200 text-xs">
+                  <span class="font-mono text-indigo-200">${escapeHtml(p)}</span>
+                  <button type="button" onclick="removePathFromRole('${escapeHtml(role)}', '${escapeHtml(p)}')" class="text-slate-500 hover:text-rose-400 transition p-0.5 rounded" title="Remove path pattern">
+                    <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                  </button>
+                </span>
+              `).join('')}
+            </div>
+          </div>
+          `;
+        }).join('');
+      }
+
+      // Security Tab: Public Path Whitelist
+      const pubContainer = document.getElementById('publicPathsContent');
+      const pubPaths = appState.security.publicPaths || [];
+
+      if (pubPaths.length === 0) {
+        pubContainer.innerHTML = `<div class="text-slate-500 italic text-xs py-4 text-center">No public whitelist paths configured.</div>`;
+      } else {
+        pubContainer.innerHTML = pubPaths.map(p => `
+          <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-700/80 transition">
+            <span class="text-slate-200 font-mono text-xs">${escapeHtml(p)}</span>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] text-emerald-400 font-sans font-medium px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">Bypass Auth</span>
+              <button type="button" onclick="deletePublicPath('${escapeHtml(p)}')" class="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition" title="Remove public path whitelist">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // Role & Public Path Management Handlers
+    function openAddRoleModal() {
+      document.getElementById('addRoleModal').classList.remove('hidden');
+      document.getElementById('roleModalRoleInput').value = '';
+      document.getElementById('roleModalPathInput').value = '';
+      setTimeout(() => document.getElementById('roleModalRoleInput').focus(), 50);
+    }
+
+    function closeAddRoleModal() {
+      document.getElementById('addRoleModal').classList.add('hidden');
+      document.getElementById('addRoleForm').reset();
+    }
+
+    async function handleSaveRoleModal(e) {
+      if (e) e.preventDefault();
+      const rawRole = (document.getElementById('roleModalRoleInput').value || '').trim();
+      const rawPaths = (document.getElementById('roleModalPathInput').value || '').trim();
+
+      if (!rawRole) {
+        alert('Please enter a role name.');
+        return;
+      }
+
+      const role = rawRole.toUpperCase().startsWith('ROLE_') ? rawRole.toUpperCase() : `ROLE_${rawRole.toUpperCase()}`;
+      const newPaths = rawPaths.split(',').map(s => s.trim()).filter(Boolean).map(p => p.startsWith('/') ? p : '/' + p);
+
+      if (newPaths.length === 0) {
+        alert('Please specify at least one path pattern (e.g. /ticketing/**).');
+        return;
+      }
+
+      const currentRoles = { ...(appState.security.rolePathAccess || {}) };
+      const existingPaths = currentRoles[role] || [];
+      const mergedPaths = Array.from(new Set([...existingPaths, ...newPaths]));
+      currentRoles[role] = mergedPaths;
+
+      const saveBtn = document.getElementById('roleModalSaveBtn');
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving...';
+      }
+
+      try {
+        const res = await fetch('/api/v1/config/security/roles', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(currentRoles)
+        });
+
+        if (!res.ok) {
+          const err = await res.text();
+          alert(`Failed to save role rule (${res.status}): ${err}`);
+          return;
+        }
+
+        appState.security.rolePathAccess = currentRoles;
+        closeAddRoleModal();
+        renderAdmin();
+        await loadLiveAdminData();
+        await loadLiveRoutes();
+        showToastNotification(`Role rule for "${role}" successfully saved!`);
+      } catch (err) {
+        console.error('Error saving role rule:', err);
+        alert(`Error saving role rule: ${err.message}`);
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Save Role Rule';
+        }
+      }
+    }
+
+    async function promptAddPathToRole(role) {
+      const input = prompt(`Enter path pattern to grant to ${role} (e.g. /ticketing/**):`);
+      if (!input || !input.trim()) return;
+
+      let path = input.trim();
+      if (!path.startsWith('/')) path = '/' + path;
+
+      const currentRoles = { ...(appState.security.rolePathAccess || {}) };
+      const paths = [...(currentRoles[role] || [])];
+
+      if (paths.includes(path)) {
+        alert(`Path pattern "${path}" is already granted to ${role}.`);
+        return;
+      }
+
+      paths.push(path);
+      currentRoles[role] = paths;
+
+      try {
+        const res = await fetch('/api/v1/config/security/roles', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(currentRoles)
+        });
+
+        if (!res.ok) {
+          const err = await res.text();
+          alert(`Failed to update role (${res.status}): ${err}`);
+          return;
+        }
+
+        appState.security.rolePathAccess = currentRoles;
+        renderAdmin();
+        await loadLiveAdminData();
+        await loadLiveRoutes();
+        showToastNotification(`Added "${path}" to ${role}.`);
+      } catch (err) {
+        console.error('Error adding path to role:', err);
+        alert(`Error: ${err.message}`);
+      }
+    }
+
+    async function removePathFromRole(role, path) {
+      if (!confirm(`Remove path pattern "${path}" from ${role}?`)) return;
+
+      const currentRoles = { ...(appState.security.rolePathAccess || {}) };
+      const paths = (currentRoles[role] || []).filter(p => p !== path);
+      currentRoles[role] = paths;
+
+      try {
+        const res = await fetch('/api/v1/config/security/roles', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(currentRoles)
+        });
+
+        if (!res.ok) {
+          const err = await res.text();
+          alert(`Failed to remove path (${res.status}): ${err}`);
+          return;
+        }
+
+        appState.security.rolePathAccess = currentRoles;
+        renderAdmin();
+        await loadLiveAdminData();
+        await loadLiveRoutes();
+        showToastNotification(`Removed "${path}" from ${role}.`);
+      } catch (err) {
+        console.error('Error removing path from role:', err);
+        alert(`Error: ${err.message}`);
+      }
+    }
+
+    async function deleteRoleRule(role) {
+      if (!confirm(`Are you sure you want to completely delete access rules for ${role}?`)) return;
+
+      const currentRoles = { ...(appState.security.rolePathAccess || {}) };
+      delete currentRoles[role];
+
+      try {
+        const res = await fetch('/api/v1/config/security/roles', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(currentRoles)
+        });
+
+        if (!res.ok) {
+          const err = await res.text();
+          alert(`Failed to delete role rule (${res.status}): ${err}`);
+          return;
+        }
+
+        appState.security.rolePathAccess = currentRoles;
+        renderAdmin();
+        await loadLiveAdminData();
+        await loadLiveRoutes();
+        showToastNotification(`Deleted access rule for ${role}.`);
+      } catch (err) {
+        console.error('Error deleting role rule:', err);
+        alert(`Error: ${err.message}`);
+      }
+    }
+
+    function openAddPublicPathModal() {
+      document.getElementById('addPublicPathModal').classList.remove('hidden');
+      document.getElementById('publicPathModalInput').value = '';
+      setTimeout(() => document.getElementById('publicPathModalInput').focus(), 50);
+    }
+
+    function closeAddPublicPathModal() {
+      document.getElementById('addPublicPathModal').classList.add('hidden');
+      document.getElementById('addPublicPathForm').reset();
+    }
+
+    async function handleSavePublicPathModal(e) {
+      if (e) e.preventDefault();
+      const rawPath = (document.getElementById('publicPathModalInput').value || '').trim();
+      if (!rawPath) {
+        alert('Please enter a path pattern.');
+        return;
+      }
+
+      let path = rawPath;
+      if (!path.startsWith('/')) path = '/' + path;
+
+      const currentPaths = [...(appState.security.publicPaths || [])];
+      if (currentPaths.includes(path)) {
+        alert(`Path "${path}" is already in the public whitelist.`);
+        return;
+      }
+
+      currentPaths.push(path);
+
+      const saveBtn = document.getElementById('publicPathModalSaveBtn');
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving...';
+      }
+
+      try {
+        const res = await fetch('/api/v1/config/security/public-paths', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paths: currentPaths })
+        });
+
+        if (!res.ok) {
+          const err = await res.text();
+          alert(`Failed to add public path (${res.status}): ${err}`);
+          return;
+        }
+
+        appState.security.publicPaths = currentPaths;
+        closeAddPublicPathModal();
+        renderAdmin();
+        await loadLiveAdminData();
+        await loadLiveRoutes();
+        showToastNotification(`Added "${path}" to public whitelist.`);
+      } catch (err) {
+        console.error('Error adding public path:', err);
+        alert(`Error: ${err.message}`);
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Add to Whitelist';
+        }
+      }
+    }
+
+    async function deletePublicPath(path) {
+      if (!confirm(`Remove "${path}" from public whitelist? Requests to this endpoint will require authentication.`)) return;
+
+      const currentPaths = (appState.security.publicPaths || []).filter(p => p !== path);
+
+      try {
+        const res = await fetch('/api/v1/config/security/public-paths', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paths: currentPaths })
+        });
+
+        if (!res.ok) {
+          const err = await res.text();
+          alert(`Failed to remove public path (${res.status}): ${err}`);
+          return;
+        }
+
+        appState.security.publicPaths = currentPaths;
+        renderAdmin();
+        await loadLiveAdminData();
+        await loadLiveRoutes();
+        showToastNotification(`Removed "${path}" from public whitelist.`);
+      } catch (err) {
+        console.error('Error removing public path:', err);
+        alert(`Error: ${err.message}`);
+      }
+    }
+
+    // Route Action Context Menu
+    function openRouteActionMenu(e, routeId) {
+      e.stopPropagation();
+      activeMenuRouteId = routeId;
+      const menu = document.getElementById('routeActionMenu');
+      const route = appState.adminRoutes.find(r => r.id === routeId);
+      if (!menu || !route) return;
+
+      const toggleText = document.getElementById('menuToggleStatusText');
+      if (toggleText) {
+        toggleText.textContent = route.enabled === false ? 'Enable Route' : 'Disable Route';
+      }
+
+      menu.classList.remove('hidden');
+      const rect = e.currentTarget.getBoundingClientRect();
+      const left = Math.min(rect.left, window.innerWidth - 190);
+      const top = rect.bottom + 4;
+      menu.style.left = `${left}px`;
+      menu.style.top = `${top}px`;
+    }
+
+    function closeRouteActionMenu() {
+      const menu = document.getElementById('routeActionMenu');
+      if (menu) menu.classList.add('hidden');
+      activeMenuRouteId = null;
+    }
+
+    function handleMenuAction(action) {
+      const routeId = activeMenuRouteId;
+      closeRouteActionMenu();
+      if (!routeId) return;
+
+      if (action === 'edit') {
+        openEditRouteModal(routeId);
+      } else if (action === 'copy-yaml') {
+        copySingleRouteYaml(routeId);
+      } else if (action === 'toggle') {
+        toggleRouteStatus(routeId);
+      } else if (action === 'delete') {
+        deleteRoute(routeId);
+      }
+    }
+
+    function copySingleRouteYaml(routeId) {
+      const route = appState.adminRoutes.find(r => r.id === routeId);
+      if (!route) return;
+      const yaml = routeToYaml(route);
+      navigator.clipboard.writeText(yaml);
+      showToastNotification(`YAML for route "${routeId}" copied to clipboard!`);
+    }
+
+    async function toggleRouteStatus(routeId) {
+      const route = appState.adminRoutes.find(r => r.id === routeId);
+      const action = route && route.enabled === false ? 'enable' : 'disable';
+      await fetch(`/api/v1/config/routes/${routeId}/${action}`, { method: 'PUT' });
+      await loadLiveAdminData();
+      await loadLiveRoutes();
+      showToastNotification(`Route "${routeId}" ${action === 'enable' ? 'enabled' : 'disabled'}.`);
+    }
+
+    async function deleteRoute(routeId) {
+      if (!confirm(`Are you sure you want to delete route "${routeId}"?`)) return;
+      await fetch(`/api/v1/config/routes/${routeId}`, { method: 'DELETE' });
+      await loadLiveAdminData();
+      await loadLiveRoutes();
+      showToastNotification(`Route "${routeId}" deleted.`);
+    }
+
+    function switchAdminTab(tab) {
+      appState.currentAdminTab = tab;
+      document.getElementById('adminTabRoutes').classList.toggle('hidden', tab !== 'routes');
+      document.getElementById('adminTabSecurity').classList.toggle('hidden', tab !== 'security');
+      document.getElementById('adminTabYaml').classList.toggle('hidden', tab !== 'yaml');
+
+      ['routes', 'security', 'yaml'].forEach(t => {
+        const btn = document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
+        btn.className = t === tab 
+          ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition shadow-sm"
+          : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition";
+      });
+    }
+
+    // Gateway Filters State
+    let modalFilters = [];
+
+    function argsMapToString(args) {
+      if (!args || typeof args !== 'object') return '';
+      const keys = Object.keys(args);
+      if (keys.length === 0) return '';
+      if (keys.length === 1 && keys[0] === '_genkey_0') {
+        return String(args._genkey_0);
+      }
+      return keys.map(k => `${k}=${args[k]}`).join(', ');
+    }
+
+    function stringToArgsMap(str) {
+      if (!str || !str.trim()) return {};
+      const trimmed = str.trim();
+
+      // JSON format support e.g. {"parts": "1"}
+      if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (typeof parsed === 'object' && parsed !== null) return parsed;
+        } catch (e) {}
+      }
+
+      const args = {};
+      const pairs = trimmed.split(/,\s*(?=[a-zA-Z0-9_\-\.]+\s*[=:])|\n/);
+      let hasKeyValue = false;
+
+      for (const pair of pairs) {
+        const delimiterIndex = pair.search(/[=:]/);
+        if (delimiterIndex !== -1) {
+          const key = pair.slice(0, delimiterIndex).trim();
+          const val = pair.slice(delimiterIndex + 1).trim();
+          if (key) {
+            args[key] = val;
+            hasKeyValue = true;
+          }
+        }
+      }
+
+      if (!hasKeyValue) {
+        args['_genkey_0'] = trimmed;
+      }
+
+      return args;
+    }
+
+    function renderModalFilters() {
+      const container = document.getElementById('modalFiltersList');
+      const emptyNotice = document.getElementById('emptyFiltersNotice');
+      if (!container) return;
+
+      if (modalFilters.length === 0) {
+        container.innerHTML = '';
+        if (emptyNotice) emptyNotice.classList.remove('hidden');
+        return;
+      }
+
+      if (emptyNotice) emptyNotice.classList.add('hidden');
+      container.innerHTML = modalFilters.map((f, index) => `
+        <div class="filter-row flex items-center gap-2 p-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-700/80 transition" data-index="${index}">
+          <div class="w-2/5">
+            <input type="text" list="commonFilterNames" value="${escapeHtml(f.name)}" placeholder="Filter (e.g. StripPrefix)" 
+              oninput="updateModalFilterName(${index}, this.value)"
+              class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-indigo-300 font-mono focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder-slate-600">
+          </div>
+          <div class="flex-1">
+            <input type="text" value="${escapeHtml(argsMapToString(f.args))}" placeholder="Args: key=value (optional)" 
+              oninput="updateModalFilterArgs(${index}, this.value)"
+              class="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-300 font-mono focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder-slate-600">
+          </div>
+          <button type="button" onclick="removeModalFilter(${index})" title="Delete filter" class="text-slate-500 hover:text-rose-400 p-1.5 rounded hover:bg-rose-500/10 transition flex-shrink-0">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function addModalFilter(name = '', argsStr = '') {
+      getFiltersFromUi(); // sync existing rows first
+      modalFilters.push({
+        name: name,
+        args: typeof argsStr === 'string' ? stringToArgsMap(argsStr) : (argsStr || {})
+      });
+      renderModalFilters();
+    }
+
+    function addPresetFilter(name, argsStr = '') {
+      getFiltersFromUi();
+      const existing = modalFilters.find(f => f.name.toLowerCase() === name.toLowerCase());
+      if (existing && !argsStr) {
+        showToastNotification(`Filter "${name}" is already present.`);
+        return;
+      }
+      addModalFilter(name, argsStr);
+      showToastNotification(`Added filter "${name}".`);
+    }
+
+    function removeModalFilter(index) {
+      getFiltersFromUi();
+      modalFilters.splice(index, 1);
+      renderModalFilters();
+    }
+
+    function updateModalFilterName(index, val) {
+      if (modalFilters[index]) {
+        modalFilters[index].name = val.trim();
+      }
+    }
+
+    function updateModalFilterArgs(index, val) {
+      if (modalFilters[index]) {
+        modalFilters[index].args = stringToArgsMap(val);
+      }
+    }
+
+    function getFiltersFromUi() {
+      const container = document.getElementById('modalFiltersList');
+      if (!container) return modalFilters;
+      const rows = container.querySelectorAll('.filter-row');
+      const filters = [];
+      rows.forEach(row => {
+        const inputs = row.querySelectorAll('input');
+        const name = inputs[0] ? inputs[0].value.trim() : '';
+        const argsStr = inputs[1] ? inputs[1].value.trim() : '';
+        if (name) {
+          filters.push({
+            name: name,
+            args: stringToArgsMap(argsStr)
+          });
+        }
+      });
+      modalFilters = filters;
+      return filters;
+    }
+
+    // Modal Control: Create & Edit
+    function openNewRouteModal() {
+      currentEditRouteId = null;
+      document.getElementById('modalHeaderTitle').textContent = 'Register New Gateway Route';
+      document.getElementById('modalHeaderSubtitle').textContent = 'Configure route predicates, downstream target, and filters.';
+      
+      const idInput = document.getElementById('modalRouteId');
+      idInput.value = '';
+      idInput.disabled = false;
+      document.getElementById('modalRouteIdNotice').classList.add('hidden');
+
+      document.getElementById('newRouteForm').reset();
+      document.getElementById('modalOrder').value = 0;
+      document.getElementById('modalEnabled').checked = true;
+
+      // Default with TokenRelay
+      modalFilters = [{ name: 'TokenRelay', args: {} }];
+      renderModalFilters();
+
+      const template = {
+        id: 'new-service',
+        uri: 'http://my-service:8080',
+        order: 0,
+        enabled: true,
+        predicates: [{ name: 'Path', args: { pattern: '/service/**' } }],
+        filters: [{ name: 'TokenRelay', args: {} }],
+        metadata: {
+          title: 'New Service',
+          category: 'Core',
+          description: 'Service description',
+          launchUrl: '/service/'
+        }
+      };
+      document.getElementById('modalYamlTextarea').value = routeToYaml(template);
+      updateYamlVerifierStatus({ valid: true, message: 'Template route YAML is loaded and valid.' });
+
+      switchRouteEditorMode('form', false);
+      document.getElementById('newRouteModal').classList.remove('hidden');
+    }
+
+    async function openEditRouteModal(routeId) {
+      let route = appState.adminRoutes.find(r => r.id === routeId);
+      if (!route) {
+        await loadLiveAdminData();
+        route = appState.adminRoutes.find(r => r.id === routeId);
+      }
+      if (!route) {
+        alert(`Route "${routeId}" not found in current configuration.`);
+        return;
+      }
+      currentEditRouteId = routeId;
+
+      document.getElementById('modalHeaderTitle').textContent = `Edit Route: ${route.id}`;
+      document.getElementById('modalHeaderSubtitle').textContent = `Modify gateway routing rules, filters, and downstream target for "${route.id}".`;
+
+      const idInput = document.getElementById('modalRouteId');
+      idInput.value = route.id;
+      idInput.disabled = true;
+      document.getElementById('modalRouteIdNotice').classList.remove('hidden');
+
+      populateFormFromRoute(route);
+
+      const yamlContent = routeToYaml(route);
+      document.getElementById('modalYamlTextarea').value = yamlContent;
+      updateYamlVerifierStatus({ valid: true, message: `Loaded configuration for "${route.id}". YAML and filters verified.` });
+
+      switchRouteEditorMode('form', false);
+      document.getElementById('newRouteModal').classList.remove('hidden');
+    }
+
+    function closeNewRouteModal() {
+      document.getElementById('newRouteModal').classList.add('hidden');
+      document.getElementById('newRouteForm').reset();
+      currentEditRouteId = null;
+      modalFilters = [];
+      renderModalFilters();
+    }
+
+    // Mode Switcher: Form vs Raw YAML (with Full Filter Sync)
+    function switchRouteEditorMode(mode, sync = true) {
+      if (mode === currentModalMode) return;
+
+      if (sync) {
+        if (mode === 'yaml') {
+          // Form -> YAML: serialize form inputs + all configured filters
+          const routeFromForm = getRouteFromFormInputs();
+          if (!routeFromForm.id) {
+            alert('Please specify a Route ID in the form before switching to Raw YAML mode.');
+            return;
+          }
+          document.getElementById('modalYamlTextarea').value = routeToYaml(routeFromForm);
+          runYamlVerification();
+        } else {
+          // YAML -> Form: parse YAML and populate form fields + filters
+          const yamlText = document.getElementById('modalYamlTextarea').value;
+          const verification = parseAndVerifyYaml(yamlText);
+          if (!verification.valid) {
+            updateYamlVerifierStatus(verification);
+            alert(`Cannot switch to Form Editor: ${verification.error}\n\nPlease fix the YAML errors before switching views.`);
+            return;
+          }
+          populateFormFromRoute(verification.data);
+        }
+      }
+
+      currentModalMode = mode;
+      document.getElementById('routeFormView').classList.toggle('hidden', mode !== 'form');
+      document.getElementById('routeYamlView').classList.toggle('hidden', mode !== 'yaml');
+
+      const tabForm = document.getElementById('tabModeForm');
+      const tabYaml = document.getElementById('tabModeYaml');
+      const tip = document.getElementById('modalModeTip');
+
+      if (mode === 'form') {
+        tabForm.className = "px-3 py-1 font-semibold rounded-md bg-indigo-600 text-white shadow-sm transition";
+        tabYaml.className = "px-3 py-1 font-semibold rounded-md text-slate-400 hover:text-slate-200 transition";
+        if (tip) tip.textContent = "Form mode active. Switch tabs to edit raw YAML.";
+      } else {
+        tabYaml.className = "px-3 py-1 font-semibold rounded-md bg-indigo-600 text-white shadow-sm transition";
+        tabForm.className = "px-3 py-1 font-semibold rounded-md text-slate-400 hover:text-slate-200 transition";
+        if (tip) tip.textContent = "Raw YAML mode active. Verify syntax before saving.";
+      }
+    }
+
+    // Form <-> Route Data Extraction
+    function getRouteFromFormInputs() {
+      const id = (currentEditRouteId || document.getElementById('modalRouteId').value).trim();
+      const title = document.getElementById('modalTitle').value.trim();
+      const category = document.getElementById('modalCategory').value.trim() || 'General';
+      const targetUri = document.getElementById('modalUri').value.trim();
+      const pathPattern = document.getElementById('modalPath').value.trim();
+      const description = document.getElementById('modalDescription').value.trim();
+      const order = parseInt(document.getElementById('modalOrder').value, 10) || 0;
+      const enabled = document.getElementById('modalEnabled').checked;
+
+      // Extract all filters from the dynamic list
+      const filters = getFiltersFromUi();
+      const predicates = pathPattern ? [{ name: 'Path', args: { pattern: pathPattern } }] : [];
+
+      return {
+        id,
+        uri: targetUri,
+        order,
+        enabled,
+        predicates,
+        filters,
+        metadata: {
+          title: title || id,
+          category,
+          description,
+          launchUrl: pathPattern ? pathPattern.replace('/**', '/') : '/'
+        }
+      };
+    }
+
+    function populateFormFromRoute(route) {
+      if (currentEditRouteId) {
+        document.getElementById('modalRouteId').value = currentEditRouteId;
+      } else {
+        document.getElementById('modalRouteId').value = route.id || '';
+      }
+
+      const meta = route.metadata || {};
+      document.getElementById('modalTitle').value = meta.title || route.title || route.id || '';
+      document.getElementById('modalCategory').value = meta.category || route.category || 'Core';
+      document.getElementById('modalUri').value = route.uri || route.targetUri || '';
+
+      let path = '';
+      if (route.predicates && Array.isArray(route.predicates)) {
+        const p = route.predicates.find(item => item && item.name === 'Path');
+        if (p && p.args) {
+          path = p.args.pattern || p.args._genkey_0 || '';
+        }
+      }
+      if (!path) path = route.pathPattern || meta.launchUrl || '';
+      document.getElementById('modalPath').value = path;
+
+      document.getElementById('modalDescription').value = meta.description || route.description || '';
+      document.getElementById('modalOrder').value = typeof route.order === 'number' ? route.order : 0;
+      document.getElementById('modalEnabled').checked = route.enabled !== false;
+
+      // Populate filters list
+      modalFilters = [];
+      if (route.filters && Array.isArray(route.filters)) {
+        modalFilters = route.filters.map(f => {
+          if (typeof f === 'string') {
+            const eqIdx = f.indexOf('=');
+            if (eqIdx !== -1) {
+              return { name: f.slice(0, eqIdx).trim(), args: stringToArgsMap(f.slice(eqIdx + 1).trim()) };
+            }
+            return { name: f.trim(), args: {} };
+          }
+          if (typeof f === 'object' && f !== null) {
+            return {
+              name: f.name || '',
+              args: (f.args && typeof f.args === 'object') ? { ...f.args } : {}
+            };
+          }
+          return null;
+        }).filter(f => f && f.name.length > 0);
+      }
+      renderModalFilters();
+    }
+
+    // YAML Serialization & Verification
+    function routeToYaml(route) {
+      const cleanFilters = (route.filters || []).map(f => {
+        if (typeof f === 'string') {
+          const eqIdx = f.indexOf('=');
+          if (eqIdx !== -1) {
+            return { name: f.slice(0, eqIdx).trim(), args: stringToArgsMap(f.slice(eqIdx + 1).trim()) };
+          }
+          return { name: f.trim(), args: {} };
+        }
+        if (typeof f === 'object' && f !== null) {
+          return {
+            name: f.name || '',
+            args: (f.args && typeof f.args === 'object') ? f.args : {}
+          };
+        }
+        return null;
+      }).filter(f => f && f.name.length > 0);
+
+      const cleanObj = {
+        id: route.id || '',
+        uri: route.uri || route.targetUri || '',
+        order: typeof route.order === 'number' ? route.order : 0,
+        enabled: route.enabled !== false,
+        predicates: route.predicates && route.predicates.length > 0 ? route.predicates : [
+          { name: 'Path', args: { pattern: route.pathPattern || '/**' } }
+        ],
+        filters: cleanFilters,
+        metadata: {
+          title: (route.metadata && route.metadata.title) || route.title || route.id || '',
+          category: (route.metadata && route.metadata.category) || route.category || 'Core',
+          description: (route.metadata && route.metadata.description) || route.description || '',
+          launchUrl: (route.metadata && route.metadata.launchUrl) || route.launchUrl || (route.pathPattern ? route.pathPattern.replace('/**', '/') : '/')
+        }
+      };
+
+      if (window.jsyaml && window.jsyaml.dump) {
+        try {
+          return window.jsyaml.dump(cleanObj, { indent: 2, lineWidth: -1, noRefs: true });
+        } catch (e) {
+          console.warn('jsyaml dump failed:', e);
+        }
+      }
+      return fallbackDumpYaml(cleanObj);
+    }
+
+    function parseAndVerifyYaml(yamlText) {
+      if (!yamlText || !yamlText.trim()) {
+        return { valid: false, error: 'YAML route definition cannot be empty.' };
+      }
+
+      let parsed = null;
+      if (window.jsyaml && window.jsyaml.load) {
+        try {
+          parsed = window.jsyaml.load(yamlText);
+        } catch (e) {
+          const lineMsg = e.mark ? ` (Line ${e.mark.line + 1}, Col ${e.mark.column + 1})` : '';
+          return { valid: false, error: `YAML Syntax Error${lineMsg}: ${e.reason || e.message}` };
+        }
+      } else {
+        try {
+          parsed = fallbackParseYaml(yamlText);
+        } catch (e) {
+          return { valid: false, error: `YAML Parse Error: ${e.message}` };
+        }
+      }
+
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return { valid: false, error: 'YAML root must be a mapping/object representing a single route definition.' };
+      }
+
+      if (!parsed.id || typeof parsed.id !== 'string' || !parsed.id.trim()) {
+        return { valid: false, error: "Validation Error: Route 'id' is required and must be a non-empty string." };
+      }
+
+      if (currentEditRouteId && parsed.id !== currentEditRouteId) {
+        return { valid: false, error: `Validation Error: Route ID cannot be changed from "${currentEditRouteId}" while editing.` };
+      }
+
+      if (!parsed.uri || typeof parsed.uri !== 'string' || !parsed.uri.trim()) {
+        return { valid: false, error: "Validation Error: Route 'uri' is required (e.g. 'http://service:8080')." };
+      }
+
+      if (!parsed.uri.startsWith('http://') && !parsed.uri.startsWith('https://') && !parsed.uri.startsWith('lb://') && !parsed.uri.startsWith('ws://')) {
+        return { valid: false, error: `Validation Error: 'uri' "${parsed.uri}" must start with http://, https://, lb:// or ws://` };
+      }
+
+      if (parsed.predicates && !Array.isArray(parsed.predicates)) {
+        return { valid: false, error: "Validation Error: 'predicates' must be a list of predicate definitions." };
+      }
+
+      if (parsed.filters && !Array.isArray(parsed.filters)) {
+        return { valid: false, error: "Validation Error: 'filters' must be a list of filter definitions." };
+      }
+
+      // Normalize filters to standard object format
+      if (parsed.filters && Array.isArray(parsed.filters)) {
+        parsed.filters = parsed.filters.map(f => {
+          if (typeof f === 'string') {
+            const eqIdx = f.indexOf('=');
+            if (eqIdx !== -1) {
+              return { name: f.slice(0, eqIdx).trim(), args: stringToArgsMap(f.slice(eqIdx + 1).trim()) };
+            }
+            return { name: f.trim(), args: {} };
+          }
+          if (typeof f === 'object' && f !== null) {
+            return {
+              name: f.name || '',
+              args: (f.args && typeof f.args === 'object') ? f.args : {}
+            };
+          }
+          return null;
+        }).filter(f => f && f.name);
+      }
+
+      return { valid: true, data: parsed };
+    }
+
+    function runYamlVerification() {
+      const yamlText = document.getElementById('modalYamlTextarea').value;
+      const result = parseAndVerifyYaml(yamlText);
+      updateYamlVerifierStatus(result);
+      return result;
+    }
+
+    function handleYamlInput() {
+      const yamlText = document.getElementById('modalYamlTextarea').value;
+      if (!yamlText.trim()) {
+        updateYamlVerifierStatus({ valid: false, error: 'YAML is empty.' });
+        return;
+      }
+      const result = parseAndVerifyYaml(yamlText);
+      updateYamlVerifierStatus(result);
+    }
+
+    function updateYamlVerifierStatus(result) {
+      const box = document.getElementById('yamlVerifierStatusBox');
+      const icon = document.getElementById('yamlVerifierIcon');
+      const title = document.getElementById('yamlVerifierTitle');
+      const details = document.getElementById('yamlVerifierDetails');
+      if (!box || !title || !details) return;
+
+      if (result.valid) {
+        box.className = "p-3 rounded-lg border text-xs flex items-start justify-between gap-3 bg-emerald-950/20 border-emerald-500/40 transition-colors";
+        icon.className = "mt-0.5 flex-shrink-0 text-emerald-400";
+        icon.innerHTML = `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+        title.innerHTML = `<span class="text-emerald-300 font-semibold">✓ Valid Route YAML</span>`;
+        const rData = result.data;
+        if (rData) {
+          const filterCount = rData.filters ? rData.filters.length : 0;
+          details.innerHTML = `<span class="text-emerald-400/90 font-mono text-[11px]">ID="${escapeHtml(rData.id)}", Target="${escapeHtml(rData.uri)}", Filters=${filterCount}. Ready to save.</span>`;
+        } else {
+          details.innerHTML = `<span class="text-emerald-400/90 font-mono text-[11px]">${escapeHtml(result.message || 'Syntax and schema verified.')}</span>`;
+        }
+      } else {
+        box.className = "p-3 rounded-lg border text-xs flex items-start justify-between gap-3 bg-rose-950/25 border-rose-500/40 transition-colors";
+        icon.className = "mt-0.5 flex-shrink-0 text-rose-400";
+        icon.innerHTML = `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+        title.innerHTML = `<span class="text-rose-300 font-semibold">✕ Verification Error</span>`;
+        details.innerHTML = `<span class="text-rose-400 font-mono text-[11px]">${escapeHtml(result.error)}</span>`;
+      }
+    }
+
+    function formatModalYaml() {
+      const yamlText = document.getElementById('modalYamlTextarea').value;
+      const result = parseAndVerifyYaml(yamlText);
+      if (!result.valid) {
+        alert(`Cannot format: ${result.error}`);
+        return;
+      }
+      document.getElementById('modalYamlTextarea').value = routeToYaml(result.data);
+      updateYamlVerifierStatus(result);
+      showToastNotification('YAML formatted.');
+    }
+
+    function copyModalYaml() {
+      const yamlText = document.getElementById('modalYamlTextarea').value;
+      navigator.clipboard.writeText(yamlText);
+      showToastNotification('Route YAML copied to clipboard!');
+    }
+
+    // Modal Save Handler
+    async function handleSaveRouteModal(e) {
+      if (e) e.preventDefault();
+      
+      let payload = null;
+      if (currentModalMode === 'yaml') {
+        const yamlText = document.getElementById('modalYamlTextarea').value;
+        const verification = parseAndVerifyYaml(yamlText);
+        if (!verification.valid) {
+          updateYamlVerifierStatus(verification);
+          alert(`Cannot save route: ${verification.error}\n\nPlease verify and resolve YAML errors before saving.`);
+          return;
+        }
+        updateYamlVerifierStatus(verification);
+        payload = verification.data;
+      } else {
+        const id = (currentEditRouteId || document.getElementById('modalRouteId').value).trim();
+        const uri = document.getElementById('modalUri').value.trim();
+        if (!id) {
+          alert('Route ID is required.');
+          return;
+        }
+        if (!uri) {
+          alert('Target Downstream URI is required.');
+          return;
+        }
+        payload = getRouteFromFormInputs();
+      }
+
+      // Ensure metadata has launchUrl fallback
+      if (!payload.metadata) payload.metadata = {};
+      if (!payload.metadata.launchUrl && payload.predicates && payload.predicates.length > 0) {
+        const p = payload.predicates.find(x => x && x.name === 'Path');
+        if (p && p.args && (p.args.pattern || p.args._genkey_0)) {
+          payload.metadata.launchUrl = (p.args.pattern || p.args._genkey_0).replace('/**', '/');
+        }
+      }
+
+      const saveBtn = document.getElementById('modalSaveButton');
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = `<span>Saving...</span>`;
+      }
+
+      try {
+        const res = await fetch('/api/v1/config/routes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          alert(`Server error (${res.status}) saving route: ${errText || res.statusText}`);
+          return;
+        }
+
+        // Update local state immediately with returned saved DTO
+        const savedDto = await res.json().catch(() => null);
+        if (savedDto && savedDto.id) {
+          const idx = appState.adminRoutes.findIndex(r => r.id === savedDto.id);
+          if (idx !== -1) {
+            appState.adminRoutes[idx] = savedDto;
+          } else {
+            appState.adminRoutes.push(savedDto);
+          }
+        }
+
+        closeNewRouteModal();
+        await loadLiveAdminData();
+        await loadLiveRoutes();
+        showToastNotification(`Route "${payload.id}" successfully ${currentEditRouteId ? 'updated' : 'registered'}!`);
+      } catch (err) {
+        console.error('Failed to save route:', err);
+        alert(`Network error saving route: ${err.message}`);
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.innerHTML = `<span>Save Route</span>`;
+        }
+      }
+    }
+
+    // Fallback YAML helpers if offline
+    function fallbackDumpYaml(obj, indent = 0) {
+      const spaces = ' '.repeat(indent);
+      let lines = [];
+      for (const [key, val] of Object.entries(obj)) {
+        if (val === null || val === undefined) continue;
+        if (typeof val === 'object' && !Array.isArray(val)) {
+          lines.push(`${spaces}${key}:`);
+          lines.push(fallbackDumpYaml(val, indent + 2));
+        } else if (Array.isArray(val)) {
+          if (val.length === 0) {
+            lines.push(`${spaces}${key}: []`);
+          } else {
+            lines.push(`${spaces}${key}:`);
+            for (const item of val) {
+              if (typeof item === 'object') {
+                const sub = fallbackDumpYaml(item, indent + 4).trimStart();
+                lines.push(`${spaces}  - ${sub}`);
+              } else {
+                lines.push(`${spaces}  - ${item}`);
+              }
+            }
+          }
+        } else if (typeof val === 'string') {
+          const escaped = val.includes('\n') || val.includes(':') || val.includes('#') ? `"${val.replace(/"/g, '\\"')}"` : val;
+          lines.push(`${spaces}${key}: ${escaped}`);
+        } else {
+          lines.push(`${spaces}${key}: ${val}`);
+        }
+      }
+      return lines.join('\n');
+    }
+
+    function fallbackParseYaml(str) {
+      try {
+        return JSON.parse(str);
+      } catch (e) {
+        throw new Error('YAML parser CDN not loaded and input is not JSON: ' + e.message);
+      }
+    }
+
+    function showToastNotification(msg) {
+      const toast = document.getElementById('toastNotification');
+      const text = document.getElementById('toastMessage');
+      if (!toast || !text) return;
+      text.textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+      }, 3000);
+    }
+
+    function copyYamlToClipboard() {
+      navigator.clipboard.writeText(document.getElementById('yamlViewer').textContent);
+      showToastNotification('Full Gateway YAML configuration copied to clipboard!');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function getIconSvg(icon) {
+      switch(icon) {
+        case 'ticketing':
+        case 'ticket':
+          return `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/></svg>`;
+        case 'keycloak':
+        case 'auth':
+        case 'security':
+          return `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>`;
+        case 'jenkins':
+          return `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>`;
+        case 'k8s':
+          return `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>`;
+        case 'analytics':
+          return `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>`;
+        default:
+          return `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>`;
+      }
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const timeEl = document.getElementById('headerClockTime');
+      const dateEl = document.getElementById('headerClockDate');
+      if (timeEl && dateEl) {
+        timeEl.textContent = now.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        dateEl.textContent = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+      }
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+    init();
+  </script>
+</body>
+</html>
